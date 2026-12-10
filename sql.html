@@ -1,0 +1,551 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>SQL Interview Practice Lab: All Sets</title>
+<meta name="claude:search" content="Interactive SQL interview practice lab combining three sets in one page: joins and NULL debugging, billing invoices and payments, and window functions (ROW_NUMBER, RANK, DENSE_RANK, LAG, NTILE) with GROUP BY, ROLLUP and COALESCE. Each set has setup SQL, debug questions, rules, table questions, drills with hidden answers, and a quiz. Dark mode supported.">
+<style>
+:root{--bg:#f8f9fb;--fg:#1b1d22;--mut:#656b76;--card:#fff;--line:#dfe3ea;--acc:#1f6f8b;--code:#eef1f5;--ok:#2f7d4f;--bad:#b3261e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14161a;--fg:#e8eaee;--mut:#9aa1ad;--card:#1d2026;--line:#31353d;--acc:#5bb4d1;--code:#101215;--ok:#6cc08b;--bad:#f08a80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14161a;--fg:#e8eaee;--mut:#9aa1ad;--card:#1d2026;--line:#31353d;--acc:#5bb4d1;--code:#101215;--ok:#6cc08b;--bad:#f08a80;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 Georgia,"Times New Roman",serif}
+.w{max-width:820px;margin:0 auto;padding:18px 16px 60px}
+h1{font-size:26px;margin:6px 0 2px}h2{font-size:21px;margin:18px 0 6px}h3{font-size:17px;margin:0 0 6px}
+.sub,.mut{color:var(--mut);font-size:14px}
+nav{display:flex;gap:6px;overflow-x:auto;padding:12px 0;font-family:system-ui,sans-serif}
+nav a{white-space:nowrap;padding:6px 12px;border:1px solid var(--line);border-radius:99px;color:var(--fg);text-decoration:none;font-size:14px;background:var(--card)}
+nav a.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:12px 0}
+pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow-x:auto;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;margin:8px 0;white-space:pre}
+details{margin-top:8px}summary{cursor:pointer;color:var(--acc);font-family:system-ui,sans-serif;font-size:14px;font-weight:600}
+.a li{margin:3px 0}
+button{font:600 13px system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:8px;padding:6px 11px;cursor:pointer}
+button.on{background:var(--ok);color:#fff;border-color:var(--ok)}
+.mk{margin-top:10px}
+.opt{display:block;width:100%;text-align:left;margin:6px 0;font-weight:400;font-size:15px}
+.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 18%,var(--card))}
+.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 15%,var(--card))}
+.why{margin-top:8px;font-size:14px;color:var(--mut)}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--acc)}
+.cp{float:right;margin:-2px 0 0 8px}
+
+.sets,.tabs{display:flex;gap:6px;overflow-x:auto;padding:2px 0}.sets a{font-weight:700}
+.tabs a{font-size:13px}nav{flex-direction:column;gap:6px}
+</style></head><body><div class="w"><h1>SQL Interview Practice Lab</h1><div class="sub">Three sets in one page. Pick a set, then a section. Write your answer first, then reveal.</div><nav id="nv"></nav><main id="m"></main></div>
+<script>
+const S1=(()=>{const SETUP=[['Retail tables (Debug and Drills pages)',`DROP TABLE IF EXISTS order_items; DROP TABLE IF EXISTS orders; DROP TABLE IF EXISTS customers;
+CREATE TABLE customers(customer_id INT PRIMARY KEY, customer_name VARCHAR(50), region VARCHAR(20));
+CREATE TABLE orders(order_id INT PRIMARY KEY, customer_id INT, order_date DATE, status VARCHAR(20), shipping_fee NUMERIC(8,2));
+CREATE TABLE order_items(order_id INT, product VARCHAR(10), quantity INT, unit_price NUMERIC(8,2));
+INSERT INTO customers VALUES (1,'Asha','North'),(2,'Ben','South'),(3,'Chitra','North'),(4,'Dev','East'); -- Dev has no orders
+INSERT INTO orders VALUES (101,1,'2026-01-05','COMPLETED',10),(102,1,'2026-01-20','CANCELLED',10),(103,2,'2026-02-02','COMPLETED',5),(104,3,'2026-02-10','COMPLETED',8),(105,3,'2026-02-15','COMPLETED',8); -- 105 has no items
+INSERT INTO order_items VALUES (101,'A',2,50),(101,'B',1,30),(102,'A',1,50),(103,'C',3,20),(104,'A',1,50),(104,'B',2,30);`],
+['Employees table (NULLs and Table Q&A pages)',`DROP TABLE IF EXISTS employees;
+CREATE TABLE employees(emp_id INT PRIMARY KEY, emp_name VARCHAR(30), dept VARCHAR(20), manager_id INT, salary INT, bonus INT, hire_date DATE, email VARCHAR(40), city VARCHAR(20));
+INSERT INTO employees VALUES
+(1,'Ravi','Engineering',NULL,120000,10000,'2020-03-15','ravi@co.com','Gurugram'),
+(2,'Meena','Engineering',1,95000,NULL,'2021-07-01','meena@co.com','Pune'),
+(3,'Karan','Engineering',1,95000,5000,'2022-01-10',NULL,'Pune'),
+(4,'Sara','Sales',NULL,80000,NULL,'2019-11-20','sara@co.com',NULL),
+(5,'Tom','Sales',4,60000,8000,'2023-05-05','tom@co.com','Delhi'),
+(6,'Uma','Sales',4,60000,NULL,NULL,NULL,'Delhi'),
+(7,'Vik','HR',NULL,70000,NULL,'2018-02-14','vik@co.com','Gurugram'),
+(8,'Wendy','HR',7,NULL,NULL,'2024-01-08','wendy@co.com','Gurugram');`]];
+
+const D=[
+{t:'1. Revenue per customer, including customers with no orders',q:'The report must show every customer. Dev is missing. Find all the bugs.',
+c:`SELECT c.customer_name, SUM(oi.quantity * oi.unit_price) AS revenue
+FROM customers c
+LEFT JOIN orders o ON c.customer_id = o.customer_id
+INNER JOIN order_items oi ON o.order_id = oi.order_id
+WHERE o.status = 'COMPLETED'
+GROUP BY c.customer_name;`,
+a:`<ul><li>INNER JOIN after a LEFT JOIN drops rows where o.order_id is NULL (Dev).</li><li>WHERE on the right table also removes NULL-extended rows, so the LEFT JOIN acts as an inner join.</li><li>GROUP BY name merges different customers with the same name. Group by the key.</li><li>Revenue should be 0, not NULL. Rule: after a LEFT JOIN, keep chaining LEFT JOINs and put right-table filters in ON.</li></ul>`,
+f:`SELECT c.customer_id, c.customer_name,
+       COALESCE(SUM(oi.quantity * oi.unit_price), 0) AS revenue
+FROM customers c
+LEFT JOIN orders o ON o.customer_id = c.customer_id AND o.status = 'COMPLETED'
+LEFT JOIN order_items oi ON oi.order_id = o.order_id
+GROUP BY c.customer_id, c.customer_name
+ORDER BY c.customer_id;
+-- Asha 130, Ben 60, Chitra 110, Dev 0`},
+{t:'2. Fan-out: order value plus shipping',q:'Totals look inflated and order 105 is missing. Why?',
+c:`SELECT c.customer_name,
+       SUM(oi.quantity * oi.unit_price) + SUM(o.shipping_fee) AS total_value
+FROM customers c
+JOIN orders o ON o.customer_id = c.customer_id
+JOIN order_items oi ON oi.order_id = o.order_id
+WHERE o.status = 'COMPLETED'
+GROUP BY c.customer_name;`,
+a:`<ul><li>Grain mismatch: after joining items, one row is one item, but shipping_fee is per order. Order 101 has 2 items, so its fee counts twice.</li><li>Order 105 has no items, so the inner join drops it and its shipping.</li><li>Say it out loud: "I check the grain after every join." Fix by aggregating the detail table first.</li></ul>`,
+f:`WITH it AS (
+  SELECT order_id, SUM(quantity * unit_price) AS items_amount
+  FROM order_items GROUP BY order_id)
+SELECT c.customer_id, c.customer_name,
+       COALESCE(SUM(it.items_amount),0) + COALESCE(SUM(o.shipping_fee),0) AS total_value
+FROM customers c
+LEFT JOIN orders o ON o.customer_id = c.customer_id AND o.status = 'COMPLETED'
+LEFT JOIN it ON it.order_id = o.order_id
+GROUP BY c.customer_id, c.customer_name;
+-- Asha 140, Ben 65, Chitra 126, Dev 0`},
+{t:'3. COUNT(*) after a LEFT JOIN',q:'Dev shows 1 order. Why?',
+c:`SELECT c.customer_name, COUNT(*) AS order_count
+FROM customers c LEFT JOIN orders o ON o.customer_id = c.customer_id
+GROUP BY c.customer_name;`,
+a:`<p>The NULL-extended row is still a row, so COUNT(*) counts it. Count a column from the right table. If you also join items, use COUNT(DISTINCT o.order_id) to avoid fan-out.</p>`,
+f:`SELECT c.customer_id, c.customer_name, COUNT(o.order_id) AS order_count
+FROM customers c LEFT JOIN orders o ON o.customer_id = c.customer_id
+GROUP BY c.customer_id, c.customer_name;`},
+{t:'4. WHERE vs HAVING, and an ungrouped column',q:'This fails. Give two reasons.',
+c:`SELECT customer_id, order_date, SUM(shipping_fee)
+FROM orders
+WHERE SUM(shipping_fee) > 15
+GROUP BY customer_id;`,
+a:`<ul><li>WHERE runs before grouping and cannot see aggregates. Use HAVING.</li><li>order_date is neither grouped nor aggregated. Group by it or use MAX(order_date).</li><li>Execution order: FROM/JOIN, WHERE, GROUP BY, HAVING, SELECT, DISTINCT, ORDER BY, LIMIT. That is also why aliases fail in WHERE.</li></ul>`,
+f:`SELECT customer_id, MAX(order_date) AS last_order, SUM(shipping_fee) AS fees
+FROM orders GROUP BY customer_id HAVING SUM(shipping_fee) > 15;`},
+{t:'5. Percent share that always returns 0',q:'Each region share shows 0. Why?',
+c:`SELECT region, COUNT(*) / (SELECT COUNT(*) FROM customers) * 100 AS pct
+FROM customers GROUP BY region;`,
+a:`<p>COUNT returns integers, so 2 / 4 = 0 in integer division. Put a decimal first (100.0 * ...) or cast. Also guard denominators with NULLIF(x, 0).</p>`,
+f:`SELECT region, 100.0 * COUNT(*) / (SELECT COUNT(*) FROM customers) AS pct
+FROM customers GROUP BY region;`},
+{t:'6. NOT IN with a NULL in the subquery',q:'Find customers with no orders. It works today but is a time bomb. Why?',
+c:`SELECT customer_name FROM customers
+WHERE customer_id NOT IN (SELECT customer_id FROM orders);`,
+a:`<p>If orders.customer_id ever contains one NULL, NOT IN becomes UNKNOWN for every row and returns nothing. Use NOT EXISTS or an anti-join.</p>`,
+f:`SELECT c.customer_name FROM customers c
+WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.customer_id);`}];
+
+const N=[
+['Three-valued logic','Comparisons with NULL give UNKNOWN. WHERE keeps only TRUE rows.',`SELECT * FROM employees WHERE bonus = NULL;  -- always 0 rows`],
+['IS NULL','Test with IS NULL / IS NOT NULL, never = or <>.',`WHERE bonus IS NULL`],
+['Not-equal drops NULLs','city <> \'Pune\' excludes rows where city is NULL.',`WHERE city <> 'Pune' OR city IS NULL   -- or: city IS DISTINCT FROM 'Pune'`],
+['Aggregates skip NULLs','SUM, AVG, MIN, MAX and COUNT(col) ignore NULLs. Only COUNT(*) counts rows. AVG divides by the non-NULL count.',`SELECT COUNT(*), COUNT(bonus), AVG(bonus), AVG(COALESCE(bonus,0)) FROM employees;
+-- 8, 3, 7666.67, 2875.00`],
+['NOT IN trap','One NULL in the subquery makes NOT IN return nothing. Prefer NOT EXISTS.',`WHERE NOT EXISTS (SELECT 1 FROM employees r WHERE r.manager_id = e.emp_id)`],
+['GROUP BY and DISTINCT','All NULLs fall into one group.',`SELECT email, COUNT(*) FROM employees GROUP BY email;  -- NULL group has 2 rows`],
+['Sort order','Postgres sorts NULLs last in ASC and first in DESC. Control it explicitly.',`ORDER BY salary DESC NULLS LAST`],
+['Arithmetic','NULL + x is NULL. Wrap nullable columns.',`COALESCE(salary,0) + COALESCE(bonus,0)`],
+['NULLIF','Turns a sentinel into NULL, the standard guard against divide by zero.',`total / NULLIF(count_, 0)`],
+['Join keys','NULL never equals NULL, so NULL keys never match in joins.',`ON a.k IS NOT DISTINCT FROM b.k   -- null-safe equality in Postgres`]];
+
+const T=[
+{t:'Q1. How many employees have no bonus? COUNT(*) vs COUNT(bonus)?',a:'<p>COUNT(*) counts rows (8), COUNT(bonus) counts non-NULLs (3). Missing = 5.</p>',f:`SELECT COUNT(*) AS total, COUNT(bonus) AS with_bonus, COUNT(*) - COUNT(bonus) AS missing FROM employees;`},
+{t:'Q2. Total compensation per employee, missing bonus as 0',a:'<p>Wendy has NULL salary and bonus, so she shows 0. Mention you would confirm with the business whether 0 or NULL is right.</p>',f:`SELECT emp_name, COALESCE(salary,0) + COALESCE(bonus,0) AS total_comp FROM employees;`},
+{t:'Q3. Average bonus, two interpretations',a:'<p>AVG(bonus) = 7666.67 (only 3 people). Treating missing as 0 gives 2875.00. Name both and ask which definition is wanted.</p>',f:`SELECT AVG(bonus) AS among_bonus_holders, AVG(COALESCE(bonus,0)) AS across_all FROM employees;`},
+{t:'Q4. Employees with no manager, and who are managers',a:'<p>Both give Ravi, Sara, Vik here. Avoid manager_id = NULL and NOT IN over manager_id.</p>',f:`SELECT emp_name FROM employees WHERE manager_id IS NULL;
+SELECT e.emp_name FROM employees e
+WHERE EXISTS (SELECT 1 FROM employees r WHERE r.manager_id = e.emp_id);`},
+{t:'Q5. Second-highest salary per department',a:'<p>DENSE_RANK keeps ties (Meena and Karan at 95000; Tom and Uma at 60000). HR returns nothing. Without the filter or NULLS LAST, Wendy NULL ranks first in a DESC sort.</p>',f:`SELECT dept, emp_name, salary FROM (
+  SELECT dept, emp_name, salary,
+         DENSE_RANK() OVER (PARTITION BY dept ORDER BY salary DESC NULLS LAST) AS rnk
+  FROM employees WHERE salary IS NOT NULL) t
+WHERE rnk = 2;`},
+{t:'Q6. Percent of employees with no email',a:'<p>Answer: 25.0. The 100.0 prevents integer division.</p>',f:`SELECT 100.0 * SUM(CASE WHEN email IS NULL THEN 1 ELSE 0 END) / COUNT(*) AS pct_missing FROM employees;`},
+{t:'Q7. Employees not in Pune',a:'<p>Plain city <> \'Pune\' misses Sara, whose city is NULL.</p>',f:`SELECT emp_name FROM employees WHERE city IS DISTINCT FROM 'Pune';`},
+{t:'Q8. Departments where nobody has a bonus',a:'<p>COUNT(bonus) = 0 means every bonus is NULL. Answer: HR.</p>',f:`SELECT dept FROM employees GROUP BY dept HAVING COUNT(bonus) = 0;`},
+{t:'Q9. Show city as Unknown if missing; hired since 2022',a:'<p>A comparison on a NULL hire_date is UNKNOWN, so Uma drops out automatically. State that this is intended.</p>',f:`SELECT emp_name, COALESCE(city,'Unknown') AS city FROM employees;
+SELECT emp_name FROM employees WHERE hire_date >= DATE '2022-01-01';`},
+{t:'Q10. Duplicate emails',a:'<p>Filter NULLs first, otherwise the NULL group looks like a duplicate.</p>',f:`SELECT email, COUNT(*) FROM employees WHERE email IS NOT NULL GROUP BY email HAVING COUNT(*) > 1;`}];
+
+const X=[
+{t:'Customers with no completed order',q:'Use an anti-join, then explain why NOT IN is riskier.',a:'<p>Only Dev. Filter in ON, then test the right key for NULL.</p>',f:`SELECT c.customer_name FROM customers c
+LEFT JOIN orders o ON o.customer_id = c.customer_id AND o.status = 'COMPLETED'
+WHERE o.order_id IS NULL;`},
+{t:'Orders that have no items',q:'Return the orders with no matching item rows.',a:'<p>Order 105.</p>',f:`SELECT o.order_id FROM orders o
+LEFT JOIN order_items oi ON oi.order_id = o.order_id
+WHERE oi.order_id IS NULL;`},
+{t:'Latest order per customer',q:'One row per customer, newest order, deterministic on ties.',a:'<p>ROW_NUMBER with a tie-breaker. RANK would return ties.</p>',f:`SELECT * FROM (
+  SELECT o.*, ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY order_date DESC, order_id DESC) AS rn
+  FROM orders o) t WHERE rn = 1;`},
+{t:'Running revenue per customer',q:'Cumulative revenue by order date.',a:'<p>Aggregate items per order first to avoid fan-out. With ties on date, the default RANGE frame includes peers, so add order_id to the ORDER BY.</p>',f:`WITH ot AS (
+  SELECT o.customer_id, o.order_id, o.order_date, SUM(oi.quantity * oi.unit_price) AS amt
+  FROM orders o JOIN order_items oi ON oi.order_id = o.order_id
+  GROUP BY o.customer_id, o.order_id, o.order_date)
+SELECT *, SUM(amt) OVER (PARTITION BY customer_id ORDER BY order_date, order_id) AS running FROM ot;`},
+{t:'Month-over-month change',q:'Monthly revenue with change and percent change. First month has no previous.',a:'<p>LAG returns NULL for the first month. NULLIF guards a zero previous value.</p>',f:`WITH m AS (
+  SELECT DATE_TRUNC('month', o.order_date) AS mth, SUM(oi.quantity * oi.unit_price) AS rev
+  FROM orders o JOIN order_items oi ON oi.order_id = o.order_id GROUP BY 1)
+SELECT mth, rev, rev - LAG(rev) OVER (ORDER BY mth) AS chg,
+       ROUND(100.0 * (rev - LAG(rev) OVER (ORDER BY mth)) / NULLIF(LAG(rev) OVER (ORDER BY mth),0), 1) AS pct
+FROM m;`},
+{t:'Pivot status counts',q:'One row per customer with completed and cancelled counts as columns.',a:'<p>Conditional aggregation with CASE.</p>',f:`SELECT customer_id,
+  SUM(CASE WHEN status = 'COMPLETED' THEN 1 ELSE 0 END) AS completed,
+  SUM(CASE WHEN status = 'CANCELLED' THEN 1 ELSE 0 END) AS cancelled
+FROM orders GROUP BY customer_id;`},
+{t:'Gaps in order IDs',q:'List missing ID ranges.',a:'<p>LEAD looks at the next ID. No gaps in the sample data; delete a row to test.</p>',f:`SELECT order_id + 1 AS gap_start, next_id - 1 AS gap_end FROM (
+  SELECT order_id, LEAD(order_id) OVER (ORDER BY order_id) AS next_id FROM orders) t
+WHERE next_id - order_id > 1;`},
+{t:'Third-highest salary without window functions',q:'Answer should be 80000.',a:'<p>Nested MAX, or DISTINCT with OFFSET. Both return NULL or no row if fewer than three distinct salaries.</p>',f:`SELECT MAX(salary) FROM employees WHERE salary < (SELECT MAX(salary) FROM employees WHERE salary < (SELECT MAX(salary) FROM employees));
+-- or: SELECT DISTINCT salary FROM employees WHERE salary IS NOT NULL ORDER BY salary DESC OFFSET 2 LIMIT 1;`},
+{t:'Employees earning more than their manager',q:'Self-join, and note NULL handling.',a:'<p>Top-level employees have no manager so the inner join skips them; NULL salaries fail the comparison. No rows in the sample data.</p>',f:`SELECT e.emp_name FROM employees e JOIN employees m ON e.manager_id = m.emp_id WHERE e.salary > m.salary;`}];
+
+const Q=[
+['A LEFT JOIN is followed by WHERE o.status = \'X\' on the right table. Effectively it behaves like:',['A full outer join','An inner join','A cross join'],1,'NULL-extended rows fail the filter, so only matched rows remain.'],
+['What does COUNT(bonus) return on the employees table?',['8','5','3'],2,'It counts non-NULL bonuses: Ravi, Karan, Tom.'],
+['AVG(bonus) on the employees table is closest to:',['2875','7667','5750'],1,'23000 / 3 non-NULL values. COALESCE to 0 would give 2875.'],
+['If a NOT IN subquery returns one NULL, the outer query returns:',['All rows','No rows','Only NULL rows'],1,'NOT IN becomes UNKNOWN for every row.'],
+['In Postgres, ORDER BY salary DESC places NULLs:',['First','Last','Removes them'],0,'Use NULLS LAST to change it.'],
+['Joining a header table to a detail table, then SUM(header.amount) usually causes:',['Fan-out inflation','Missing rows only','A syntax error'],0,'The header amount repeats once per detail row.'],
+['In many engines, 7 / 2 with integers returns:',['3.5','3','4'],1,'Integer division truncates. Use 7 / 2.0.']];
+
+const START=`<div class="card"><h2 style="margin-top:0">How to attack a "what is wrong with this query" question</h2><ol class="a"><li><b>Restate the requirement</b> (every customer? one row per what?).</li><li><b>Walk FROM:</b> join types and order. What is the grain after each join?</li><li><b>Check WHERE:</b> any filter on the right table of a LEFT JOIN?</li><li><b>Check GROUP BY / SELECT:</b> unique keys, nothing ungrouped.</li><li><b>Check aggregates:</b> COUNT(*), fan-out, COALESCE, integer division.</li><li><b>Prove the fix</b> with one tricky row, like a customer with no orders.</li></ol></div>
+<div class="card"><b>Pages:</b> Setup (run data) &middot; Debug (6 broken queries) &middot; NULLs (10 rules) &middot; Table Q&amp;A (10 questions on one table) &middot; Drills (9 extra) &middot; Quiz (7 questions). Write your own answer first, then open the solution.</div><div id="pg"></div>`;
+
+ return {SETUP,D,N,T,X,Q,START};})();
+const S2=(()=>{const SETUP=[[`Billing tables (Debug and Drills pages)`,`DROP TABLE IF EXISTS payments; DROP TABLE IF EXISTS invoices; DROP TABLE IF EXISTS users;
+CREATE TABLE users(user_id INT PRIMARY KEY, user_name VARCHAR(30), country VARCHAR(20));
+CREATE TABLE invoices(invoice_id INT PRIMARY KEY, user_id INT, invoice_date DATE, status VARCHAR(10), amount NUMERIC(10,2));
+CREATE TABLE payments(payment_id INT PRIMARY KEY, invoice_id INT, paid_on DATE, paid_amount NUMERIC(10,2));
+INSERT INTO users VALUES (1,'Priya','IN'),(2,'Omar','AE'),(3,'Lena','DE'),(4,'Kofi','GH'),(5,'Mei','SG'); -- Kofi has no invoices
+INSERT INTO invoices VALUES (201,1,'2026-03-01','SENT',1000),(202,1,'2026-03-15','VOID',500),(203,2,'2026-03-10','SENT',800),(204,3,'2026-04-02','SENT',600),(205,5,'2026-04-05','SENT',400),(206,3,'2026-04-20','SENT',300);
+INSERT INTO payments VALUES (1,201,'2026-03-05',400),(2,201,'2026-03-20',600),(3,203,'2026-03-12',800),(4,204,'2026-04-10',200),(5,206,'2026-04-25',100),(6,NULL,'2026-04-26',50); -- payment 6 is unmatched`],
+[`Support tickets table (NULLs and Table Q&A pages)`,`DROP TABLE IF EXISTS tickets;
+CREATE TABLE tickets(ticket_id INT PRIMARY KEY, customer VARCHAR(20), category VARCHAR(20), priority VARCHAR(10), assignee VARCHAR(20), created_at DATE, resolved_at DATE, rating INT, first_response_mins INT);
+INSERT INTO tickets VALUES
+(1,'Acme','Billing','HIGH','Rina','2026-05-01','2026-05-02',5,30),
+(2,'Acme','Login','LOW',NULL,'2026-05-02',NULL,NULL,NULL),
+(3,'Bolt','Billing','HIGH','Rina','2026-05-03','2026-05-06',3,45),
+(4,'Bolt','Bug','MEDIUM','Sam','2026-05-04','2026-05-04',NULL,10),
+(5,'Core','Login','HIGH',NULL,'2026-05-05',NULL,NULL,NULL),
+(6,'Core','Bug','LOW','Sam','2026-05-06','2026-05-09',4,60),
+(7,'Dyna','Billing','MEDIUM','Rina','2026-05-07',NULL,NULL,20),
+(8,'Dyna','Bug',NULL,'Sam','2026-05-08','2026-05-10',2,NULL);`]];
+
+const D=[
+{t:`1. Outstanding balance per user, including users with no invoices`,q:`Kofi and Mei are missing and the balance for Priya looks wrong. Find every bug.`,
+c:`SELECT u.user_name, SUM(i.amount) - SUM(p.paid_amount) AS outstanding
+FROM users u
+LEFT JOIN invoices i ON u.user_id = i.user_id
+INNER JOIN payments p ON i.invoice_id = p.invoice_id
+WHERE i.status = 'SENT'
+GROUP BY u.user_name;`,
+a:`<ul><li>INNER JOIN to payments drops Kofi (no invoices) and Mei (invoice 205 has no payments).</li><li>WHERE on i.status also removes NULL-extended rows.</li><li>Fan-out: invoice 201 has two payments, so its amount (1000) is summed twice. Priya shows 1000 outstanding instead of 0.</li><li>SUM minus SUM is NULL when either side is NULL. Aggregate payments per invoice first, then join, and COALESCE.</li></ul>`,
+f:`WITH paid AS (
+  SELECT invoice_id, SUM(paid_amount) AS paid FROM payments GROUP BY invoice_id)
+SELECT u.user_id, u.user_name,
+       COALESCE(SUM(i.amount),0) AS invoiced,
+       COALESCE(SUM(p.paid),0)   AS paid,
+       COALESCE(SUM(i.amount),0) - COALESCE(SUM(p.paid),0) AS outstanding
+FROM users u
+LEFT JOIN invoices i ON i.user_id = u.user_id AND i.status = 'SENT'
+LEFT JOIN paid p ON p.invoice_id = i.invoice_id
+GROUP BY u.user_id, u.user_name ORDER BY u.user_id;
+-- Priya 1000/1000/0, Omar 800/800/0, Lena 900/300/600, Kofi 0/0/0, Mei 400/0/400`},
+{t:`2. Count of SENT invoices per user`,q:`Priya shows 2 SENT invoices but has only one. Why?`,
+c:`SELECT u.user_name, COUNT(i.invoice_id) AS sent_invoices
+FROM users u
+LEFT JOIN invoices i ON i.user_id = u.user_id AND i.status = 'SENT'
+LEFT JOIN payments p ON p.invoice_id = i.invoice_id
+GROUP BY u.user_name;`,
+a:`<p>Joining payments multiplies invoice 201 into two rows, and COUNT counts both. Use COUNT(DISTINCT i.invoice_id), or drop the payments join if it is not needed. Also group by the key, not just the name.</p>`,
+f:`SELECT u.user_id, u.user_name, COUNT(DISTINCT i.invoice_id) AS sent_invoices
+FROM users u
+LEFT JOIN invoices i ON i.user_id = u.user_id AND i.status = 'SENT'
+GROUP BY u.user_id, u.user_name;`},
+{t:`3. Users whose total SENT amount is above 800`,q:`This fails twice. Fix it.`,
+c:`SELECT user_id, country, SUM(amount) AS total
+FROM invoices
+WHERE total > 800
+GROUP BY user_id;`,
+a:`<ul><li>Aliases are not visible in WHERE, and WHERE cannot hold aggregates. Use HAVING SUM(amount) &gt; 800.</li><li>country does not exist in invoices and, in general, is neither grouped nor aggregated.</li><li>The status filter is missing: the requirement says SENT only.</li></ul>`,
+f:`SELECT user_id, SUM(amount) AS total
+FROM invoices WHERE status = 'SENT'
+GROUP BY user_id HAVING SUM(amount) > 800;
+-- Priya 1000, Lena 900`},
+{t:`4. SENT invoices with no payment`,q:`This returns zero rows although invoice 205 is unpaid. Why?`,
+c:`SELECT invoice_id FROM invoices
+WHERE status = 'SENT'
+  AND invoice_id NOT IN (SELECT invoice_id FROM payments);`,
+a:`<p>Payment 6 has a NULL invoice_id. NOT IN against a list containing NULL is UNKNOWN for every row, so nothing comes back. Use NOT EXISTS or an anti-join.</p>`,
+f:`SELECT i.invoice_id FROM invoices i
+WHERE i.status = 'SENT'
+  AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.invoice_id = i.invoice_id);
+-- 205`},
+{t:`5. Collection rate per user`,q:`The query errors for some users. Which and why?`,
+c:`SELECT u.user_name, 100.0 * SUM(p.paid) / SUM(i.amount) AS collected_pct
+FROM users u
+LEFT JOIN invoices i ON i.user_id = u.user_id AND i.status = 'SENT'
+LEFT JOIN (SELECT invoice_id, SUM(paid_amount) AS paid FROM payments GROUP BY invoice_id) p
+       ON p.invoice_id = i.invoice_id
+GROUP BY u.user_name;`,
+a:`<p>Kofi has no invoices, so SUM(i.amount) is NULL and the numerator is NULL; users with zero invoiced amounts would raise a divide-by-zero in some cases. Guard with NULLIF on the denominator and decide what to show: NULL (not applicable) or 0. Mei has an invoice but no payment, so her numerator needs COALESCE to give 0 percent rather than NULL.</p>`,
+f:`SELECT u.user_id, u.user_name,
+       100.0 * COALESCE(SUM(p.paid),0) / NULLIF(SUM(i.amount),0) AS collected_pct
+FROM users u
+LEFT JOIN invoices i ON i.user_id = u.user_id AND i.status = 'SENT'
+LEFT JOIN (SELECT invoice_id, SUM(paid_amount) AS paid FROM payments GROUP BY invoice_id) p
+       ON p.invoice_id = i.invoice_id
+GROUP BY u.user_id, u.user_name;
+-- Priya 100, Omar 100, Lena 33.3, Kofi NULL, Mei 0`},
+{t:`6. Average payment per user: which average?`,q:`Priya averages 500 here. Is that what the business meant?`,
+c:`SELECT u.user_name, AVG(p.paid_amount) AS avg_paid
+FROM users u
+LEFT JOIN invoices i ON i.user_id = u.user_id
+LEFT JOIN payments p ON p.invoice_id = i.invoice_id
+GROUP BY u.user_name;`,
+a:`<p>This is the average per payment row (400 and 600 give 500). If the question was average paid per invoice, Priya is 1000, so aggregate per invoice first. Kofi and Mei get NULL, not 0. State the grain you choose and confirm it. In interviews, naming the ambiguity scores points.</p>`,
+f:`WITH inv_paid AS (
+  SELECT i.user_id, i.invoice_id, COALESCE(SUM(p.paid_amount),0) AS paid
+  FROM invoices i LEFT JOIN payments p ON p.invoice_id = i.invoice_id
+  WHERE i.status = 'SENT' GROUP BY i.user_id, i.invoice_id)
+SELECT u.user_id, u.user_name, AVG(ip.paid) AS avg_paid_per_invoice
+FROM users u LEFT JOIN inv_paid ip ON ip.user_id = u.user_id
+GROUP BY u.user_id, u.user_name;`}];
+
+const N=[
+[`AND / OR with NULL`,`NULL OR TRUE is TRUE, NULL AND FALSE is FALSE, everything else with NULL stays UNKNOWN.`,`SELECT (NULL OR TRUE), (NULL AND FALSE), (NULL AND TRUE);  -- true, false, NULL`],
+[`IN lists with NULL`,`x IN (1, NULL) can be TRUE or UNKNOWN but never FALSE, which is why NOT IN with a NULL returns nothing.`,`SELECT 2 IN (1, NULL), 2 NOT IN (1, NULL);  -- NULL, NULL`],
+[`CASE without ELSE`,`Unmatched rows return NULL, which later vanishes from comparisons and aggregates.`,`SELECT ticket_id, CASE WHEN rating >= 4 THEN 'GOOD' END AS label FROM tickets;`],
+[`All-NULL aggregates`,`SUM, AVG, MIN, MAX over only NULLs return NULL, but COUNT(col) returns 0.`,`SELECT SUM(rating), COUNT(rating) FROM tickets WHERE rating IS NULL;  -- NULL, 0`],
+[`COUNT(DISTINCT col)`,`NULLs are ignored. Count them separately if needed.`,`SELECT COUNT(DISTINCT assignee) FROM tickets;  -- 2 (Rina, Sam)`],
+[`String concatenation`,`|| returns NULL if any part is NULL. CONCAT treats NULL as empty.`,`SELECT 'Hi ' || NULL, CONCAT('Hi ', NULL);  -- NULL, 'Hi '`],
+[`BETWEEN`,`NULL value or NULL bound yields UNKNOWN, so the row is dropped.`,`WHERE rating BETWEEN 3 AND 5   -- excludes unrated tickets`],
+[`UNIQUE and NULL`,`In Postgres a UNIQUE column allows many NULLs, since NULLs are never equal.`,`CREATE UNIQUE INDEX ux ON tickets(assignee);  -- fails only on duplicate non-NULL names`],
+[`LAG and LEAD`,`The first row has no previous value, so you get NULL. Supply a default as the third argument.`,`LAG(rating, 1, 0) OVER (ORDER BY ticket_id)`],
+[`Date arithmetic`,`date - NULL is NULL, so AVG over durations skips open tickets automatically.`,`SELECT AVG(resolved_at - created_at) FROM tickets;  -- 1.8 days over 5 resolved tickets`]];
+
+const T=[
+{t:`Q1. How many tickets are open, and what percent?`,a:`<p>Open means resolved_at IS NULL: tickets 2, 5, 7. That is 3 of 8, or 37.5 percent.</p>`,f:`SELECT COUNT(*) - COUNT(resolved_at) AS open_tickets,
+       100.0 * (COUNT(*) - COUNT(resolved_at)) / COUNT(*) AS pct_open
+FROM tickets;`},
+{t:`Q2. Tickets per assignee, with unassigned shown`,a:`<p>Rina 3, Sam 3, Unassigned 2. Without COALESCE the NULL group appears as a blank label.</p>`,f:`SELECT COALESCE(assignee, 'Unassigned') AS assignee, COUNT(*) AS tickets
+FROM tickets GROUP BY COALESCE(assignee, 'Unassigned');`},
+{t:`Q3. Average rating: two readings`,a:`<p>AVG(rating) is 3.5, over the four rated tickets. Treating unrated as 0 gives 1.75, which punishes unrated tickets. State both and pick 3.5 for a quality metric.</p>`,f:`SELECT AVG(rating) AS avg_rated, AVG(COALESCE(rating,0)) AS avg_all FROM tickets;`},
+{t:`Q4. Average days to resolve`,a:`<p>1.8 days. Open tickets are excluded automatically because the subtraction yields NULL. In Postgres, date minus date returns an integer number of days.</p>`,f:`SELECT AVG(resolved_at - created_at) AS avg_days FROM tickets;`},
+{t:`Q5. Tickets that are not HIGH priority`,a:`<p>The naive filter returns 4 rows and silently misses ticket 8 (NULL priority). The correct count is 5.</p>`,f:`SELECT ticket_id FROM tickets WHERE priority IS DISTINCT FROM 'HIGH';
+-- equivalent: WHERE priority <> 'HIGH' OR priority IS NULL`},
+{t:`Q6. Customers with at least one open ticket`,a:`<p>Acme, Core and Dyna. HAVING compares total rows with non-NULL resolved dates.</p>`,f:`SELECT customer FROM tickets
+GROUP BY customer HAVING COUNT(*) > COUNT(resolved_at);`},
+{t:`Q7. Rating distribution including unrated`,a:`<p>NULL ratings form one group of 4 rows (tickets 2, 4, 5, 7). Ratings 2, 3, 4, 5 each have 1.</p>`,f:`SELECT COALESCE(rating::text, 'Unrated') AS rating, COUNT(*) AS tickets
+FROM tickets GROUP BY rating ORDER BY rating NULLS LAST;`},
+{t:`Q8. Fastest first response per category`,a:`<p>Billing 20, Bug 10, Login NULL: MIN ignores NULLs but returns NULL if every value is NULL. Show the group anyway and label it.</p>`,f:`SELECT category, MIN(first_response_mins) AS fastest FROM tickets GROUP BY category;`},
+{t:`Q9. Data quality: resolved but never rated`,a:`<p>Only ticket 4. Combining a NOT NULL test with a NULL test is the typical data-quality check.</p>`,f:`SELECT ticket_id FROM tickets WHERE resolved_at IS NOT NULL AND rating IS NULL;`},
+{t:`Q10. Latest resolved ticket per customer`,a:`<p>Filter out NULL resolved dates before ranking. Otherwise, in a DESC sort, NULLs can rank first in Postgres. Acme 1, Bolt 4 (resolved 05-04, ticket 3 resolved 05-06, so 3), Core 6, Dyna 8.</p>`,f:`SELECT ticket_id, customer, resolved_at FROM (
+  SELECT t.*, ROW_NUMBER() OVER (PARTITION BY customer ORDER BY resolved_at DESC, ticket_id DESC) AS rn
+  FROM tickets t WHERE resolved_at IS NOT NULL) x
+WHERE rn = 1;`}];
+
+const X=[
+{t:`Users with no invoices`,q:`Anti-join version.`,a:`<p>Kofi.</p>`,f:`SELECT u.user_name FROM users u
+LEFT JOIN invoices i ON i.user_id = u.user_id
+WHERE i.invoice_id IS NULL;`},
+{t:`Invoice payment status`,q:`Label each SENT invoice PAID, PARTIAL or UNPAID.`,a:`<p>201 PAID, 203 PAID, 204 PARTIAL, 205 UNPAID, 206 PARTIAL.</p>`,f:`WITH p AS (SELECT invoice_id, SUM(paid_amount) AS paid FROM payments GROUP BY invoice_id)
+SELECT i.invoice_id, i.amount, COALESCE(p.paid,0) AS paid,
+  CASE WHEN COALESCE(p.paid,0) = 0 THEN 'UNPAID'
+       WHEN p.paid >= i.amount THEN 'PAID' ELSE 'PARTIAL' END AS status
+FROM invoices i LEFT JOIN p ON p.invoice_id = i.invoice_id
+WHERE i.status = 'SENT';`},
+{t:`Days to first payment`,q:`For each paid invoice, days between invoice date and first payment.`,a:`<p>201 is 4 days, 203 is 2, 204 is 8, 206 is 5.</p>`,f:`SELECT i.invoice_id, MIN(p.paid_on) - i.invoice_date AS days_to_first_payment
+FROM invoices i JOIN payments p ON p.invoice_id = i.invoice_id
+GROUP BY i.invoice_id, i.invoice_date;`},
+{t:`Orphan payments`,q:`Find payments that do not match any invoice, including NULL invoice ids.`,a:`<p>Payment 6.</p>`,f:`SELECT p.* FROM payments p
+LEFT JOIN invoices i ON i.invoice_id = p.invoice_id
+WHERE i.invoice_id IS NULL;`},
+{t:`Running total of payments`,q:`Cumulative cash received by date, deterministic on ties.`,a:`<p>400, 1200, 1800, 2000, 2100, 2150. Add the payment id as a tie-breaker so same-day rows are stable.</p>`,f:`SELECT payment_id, paid_on, paid_amount,
+       SUM(paid_amount) OVER (ORDER BY paid_on, payment_id) AS running_total
+FROM payments;`},
+{t:`Second invoice per user`,q:`Return each user's second invoice by date.`,a:`<p>Priya's second is 202 (VOID) unless you filter by status first. Lena's is 206. Decide the filter before ranking.</p>`,f:`SELECT * FROM (
+  SELECT i.*, ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY invoice_date, invoice_id) AS rn
+  FROM invoices i WHERE status = 'SENT') t
+WHERE rn = 2;`},
+{t:`Monthly invoiced versus collected`,q:`Group by invoice month, using payments tied to those invoices.`,a:`<p>Aggregate payments per invoice first, otherwise invoice amounts multiply.</p>`,f:`WITH p AS (SELECT invoice_id, SUM(paid_amount) AS paid FROM payments GROUP BY invoice_id)
+SELECT DATE_TRUNC('month', i.invoice_date) AS mth,
+       SUM(i.amount) AS invoiced, COALESCE(SUM(p.paid),0) AS collected
+FROM invoices i LEFT JOIN p ON p.invoice_id = i.invoice_id
+WHERE i.status = 'SENT' GROUP BY 1 ORDER BY 1;`}];
+
+const Q=[
+[`Joining invoices to payments and summing invoice.amount overcounts invoice 201 by:`,[`Nothing`,`2x, because it has two payment rows`,`Half`],1,`One invoice row becomes two rows after the join.`],
+[`COUNT(resolved_at) on the tickets table returns:`,[`8`,`5`,`3`],1,`Only five tickets have a resolved date.`],
+[`AVG(rating) on the tickets table is:`,[`3.5`,`1.75`,`4`],0,`14 divided by 4 rated tickets.`],
+[`WHERE priority <> 'HIGH' returns how many rows?`,[`5`,`4`,`3`],1,`Ticket 8 has NULL priority and is dropped.`],
+[`NOT IN (SELECT invoice_id FROM payments) returns no rows here because:`,[`Payment 6 has a NULL invoice_id`,`There are no unpaid invoices`,`NOT IN is not valid SQL`],0,`A NULL in the list makes the whole NOT IN UNKNOWN.`],
+[`In Postgres, date minus date returns:`,[`An interval`,`A timestamp`,`An integer number of days`],2,`Use it directly for day differences.`],
+[`MIN(first_response_mins) for the Login category returns:`,[`0`,`NULL`,`An error`],1,`Both Login rows are NULL, so MIN has no values.`]];
+
+const START=`<div class="card"><h2 style="margin-top:0">Method</h2><ol class="a"><li><b>Restate the requirement</b>: which rows must survive, and one row per what?</li><li><b>Trace the grain</b> after every join. One-to-many joins multiply parent columns.</li><li><b>Right-table filters</b> go in ON when you must keep unmatched rows.</li><li><b>Aggregate children first</b> (payments per invoice), then join.</li><li><b>NULL check</b> every comparison, aggregate and NOT IN.</li><li><b>Prove it</b> on the edge rows: Kofi (no invoices), Mei (no payments), payment 6 (orphan).</li></ol></div>
+<div class="card"><b>Pages:</b> Setup &middot; Debug (6) &middot; NULLs (10) &middot; Table Q&amp;A (10) &middot; Drills (7) &middot; Quiz (7). This set uses billing and support-ticket data, so expect new traps.</div><div id="pg"></div>`;
+
+ return {SETUP,D,N,T,X,Q,START};})();
+const S3=(()=>{
+const SETUP=[[`Staff and sales tables (all Set 3 pages)`,`DROP TABLE IF EXISTS staff; DROP TABLE IF EXISTS sales;
+CREATE TABLE staff(emp_id INT PRIMARY KEY, emp_name VARCHAR(20), dept VARCHAR(10), salary INT, hire_date DATE, bonus INT);
+INSERT INTO staff VALUES
+(1,'Aarav','Eng',150000,'2019-01-10',15000),(2,'Bela','Eng',130000,'2020-03-01',NULL),
+(3,'Chen','Eng',130000,'2021-06-15',8000),(4,'Dina','Eng',110000,'2022-02-20',NULL),
+(5,'Eli','Sales',90000,'2018-07-01',9000),(6,'Fay','Sales',90000,'2019-09-09',NULL),
+(7,'Gus','Sales',90000,'2023-01-05',4500),(8,'Hana','Sales',70000,'2022-11-11',NULL),
+(9,'Ivan','HR',80000,'2020-05-05',NULL),(10,'Jia','HR',60000,'2021-08-08',3000),
+(11,'Kai','HR',NULL,'2024-02-02',NULL);
+CREATE TABLE sales(sale_id INT PRIMARY KEY, rep VARCHAR(10), region VARCHAR(10), sale_date DATE, amount INT);
+INSERT INTO sales VALUES
+(1,'Ana','North','2026-01-05',100),(2,'Ana','North','2026-01-20',150),(3,'Ana','North','2026-02-03',150),
+(4,'Raj','North','2026-01-10',200),(5,'Raj','North','2026-02-14',NULL),
+(6,'Sia','South','2026-01-12',300),(7,'Sia','South','2026-02-01',120),
+(8,'Tej','South','2026-01-25',120),(9,'Tej','South','2026-02-20',400);`]];
+
+const D=[
+{t:`1. ROW_NUMBER vs RANK vs DENSE_RANK`,q:`Rank staff by salary inside each department. Predict the output for Eng and Sales before running.`,
+a:`<ul><li>Eng: Aarav 1/1/1, Bela 2/2/2, Chen 3/2/2, Dina 4/4/3 (row_number / rank / dense_rank).</li><li>Sales: Eli 1/1/1, Fay 2/1/1, Gus 3/1/1, Hana 4/4/2.</li><li>ROW_NUMBER never ties; ties are broken by the extra ORDER BY column. RANK ties and then skips numbers. DENSE_RANK ties and does not skip.</li></ul>`,
+f:`SELECT dept, emp_name, salary,
+  ROW_NUMBER() OVER (PARTITION BY dept ORDER BY salary DESC NULLS LAST, hire_date) AS rn,
+  RANK()       OVER (PARTITION BY dept ORDER BY salary DESC NULLS LAST) AS rnk,
+  DENSE_RANK() OVER (PARTITION BY dept ORDER BY salary DESC NULLS LAST) AS dns
+FROM staff ORDER BY dept, rn;`},
+{t:`2. Third-highest salary per department`,q:`Return the employee at the third distinct salary level in each department.`,
+a:`<p>Only Dina (Eng, 110000). Sales and HR have fewer than three distinct salary levels, so they return nothing. DENSE_RANK is the right tool because ties must not consume levels.</p>`,
+f:`SELECT dept, emp_name, salary FROM (
+  SELECT dept, emp_name, salary,
+         DENSE_RANK() OVER (PARTITION BY dept ORDER BY salary DESC) AS d
+  FROM staff WHERE salary IS NOT NULL) t
+WHERE d = 3;`},
+{t:`3. Top 2 per department: which function?`,q:`Compare ROW_NUMBER, RANK and DENSE_RANK with a cutoff of 2.`,
+a:`<ul><li>ROW_NUMBER &lt;= 2: Eng gets Aarav and Bela only (Chen dropped by the tie-break); Sales gets Eli and Fay.</li><li>RANK &lt;= 2: Eng gets Aarav, Bela, Chen; Sales gets Eli, Fay, Gus (three tied at rank 1, no rank 2 exists, Hana is rank 4).</li><li>DENSE_RANK &lt;= 2: Eng gets 3 people, Sales gets all 4.</li><li>Say which tie policy you assume; ask the interviewer.</li></ul>`,
+f:`SELECT * FROM (
+  SELECT dept, emp_name, salary,
+         RANK() OVER (PARTITION BY dept ORDER BY salary DESC NULLS LAST) AS rnk
+  FROM staff) t
+WHERE rnk <= 2;`},
+{t:`4. Remove duplicates: keep the earliest hire per department and salary`,q:`Which rows survive?`,
+a:`<p>8 rows survive. Chen (duplicate of Bela at 130000), Fay and Gus (duplicates of Eli at 90000) are removed. Kai (NULL salary) is kept because he is alone in his partition. For a DELETE, rank in a subquery and delete by primary key.</p>`,
+f:`SELECT * FROM (
+  SELECT s.*, ROW_NUMBER() OVER (PARTITION BY dept, salary ORDER BY hire_date, emp_id) AS rn
+  FROM staff s) t
+WHERE rn = 1;
+-- delete form: DELETE FROM staff WHERE emp_id IN (SELECT emp_id FROM (... WHERE rn > 1) x);`},
+{t:`5. NULL ordering trap`,q:`Who is the top earner in HR? Postgres and Spark disagree.`,
+c:`SELECT dept, emp_name FROM (
+  SELECT dept, emp_name,
+         DENSE_RANK() OVER (PARTITION BY dept ORDER BY salary DESC) AS d
+  FROM staff) t
+WHERE dept = 'HR' AND d = 1;`,
+a:`<p>In Postgres a DESC sort puts NULLs first, so Kai (NULL salary) ranks 1. In Spark and Databricks SQL a DESC sort puts NULLs last, so Ivan is correct. Never rely on the default: add NULLS LAST or filter NULLs. The right answer is Ivan.</p>`,
+f:`DENSE_RANK() OVER (PARTITION BY dept ORDER BY salary DESC NULLS LAST)`},
+{t:`6. Filtering on a window function`,q:`This errors. Why, and what are the options?`,
+c:`SELECT dept, emp_name, ROW_NUMBER() OVER (PARTITION BY dept ORDER BY salary DESC) AS rn
+FROM staff
+WHERE rn = 1;`,
+a:`<p>Logical order is FROM, WHERE, GROUP BY, HAVING, window functions, SELECT, ORDER BY. WHERE runs before windows exist, so wrap the query in a subquery or CTE. Databricks, Snowflake and BigQuery also offer QUALIFY.</p>`,
+f:`WITH r AS (
+  SELECT dept, emp_name, ROW_NUMBER() OVER (PARTITION BY dept ORDER BY salary DESC NULLS LAST) AS rn
+  FROM staff)
+SELECT * FROM r WHERE rn = 1;
+-- Databricks: ... FROM staff QUALIFY rn = 1`}];
+
+const N=[
+[`ROW_NUMBER`,`Always unique. Ties are broken arbitrarily unless the ORDER BY is unique, so add a tie-breaker column.`,`ROW_NUMBER() OVER (PARTITION BY dept ORDER BY salary DESC, emp_id)`],
+[`RANK vs DENSE_RANK`,`RANK leaves gaps after ties (1,1,3). DENSE_RANK does not (1,1,2).`,`-- salaries 90,90,70: rank 1,1,3; dense_rank 1,1,2`],
+[`Windows vs WHERE`,`Window functions are evaluated after WHERE, GROUP BY and HAVING, so filter on them from an outer query or QUALIFY.`,`SELECT * FROM (SELECT ..., RANK() OVER (...) r FROM t) x WHERE r <= 3;`],
+[`PARTITION BY vs GROUP BY`,`GROUP BY collapses rows. PARTITION BY keeps every row and adds a computed column.`,`SELECT emp_name, salary, AVG(salary) OVER (PARTITION BY dept) AS dept_avg FROM staff;`],
+[`Default frame`,`With ORDER BY and no frame, the default is RANGE UNBOUNDED PRECEDING to CURRENT ROW, which includes ties. Without ORDER BY the frame is the whole partition. Use ROWS for strict row-by-row totals.`,`SUM(amount) OVER (PARTITION BY rep ORDER BY sale_date ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)`],
+[`LAG and LEAD`,`The first (or last) row has no neighbor and returns NULL. Pass a default as the third argument.`,`LAG(amount, 1, 0) OVER (PARTITION BY rep ORDER BY sale_date)`],
+[`FIRST_VALUE and LAST_VALUE`,`LAST_VALUE with the default frame returns the current row (plus ties), not the last row of the partition. Widen the frame.`,`LAST_VALUE(amount) OVER (PARTITION BY rep ORDER BY sale_date ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)`],
+[`NTILE(n)`,`Splits ordered rows into n buckets. If rows do not divide evenly, earlier buckets get one extra row.`,`NTILE(4) OVER (ORDER BY total DESC)   -- quartiles`],
+[`Aggregates as windows`,`Any aggregate can run as a window, which makes percent-of-total easy without a self-join.`,`100.0 * amount / SUM(amount) OVER (PARTITION BY region)`],
+[`NULL sort defaults differ`,`Postgres: NULLs sort last ascending, first descending. Spark and Databricks: first ascending, last descending. State NULLS FIRST or LAST explicitly.`,`ORDER BY salary DESC NULLS LAST`]];
+
+const T=[
+{t:`Q1. Headcount, average salary and total bonus per department`,a:`<p>Eng: 4, 130000, 23000. HR: 3, 70000 (Kai NULL ignored), 3000. Sales: 4, 85000, 13500. COALESCE guards a department where every bonus is NULL.</p>`,f:`SELECT dept, COUNT(*) AS headcount, AVG(salary) AS avg_salary,
+       COALESCE(SUM(bonus), 0) AS total_bonus
+FROM staff GROUP BY dept ORDER BY dept;`},
+{t:`Q2. Departments with average salary above 80000`,a:`<p>Eng (130000) and Sales (85000). HR is 70000. Aggregates belong in HAVING, not WHERE.</p>`,f:`SELECT dept, AVG(salary) AS avg_salary FROM staff
+GROUP BY dept HAVING AVG(salary) > 80000;`},
+{t:`Q3. Total compensation with COALESCE`,a:`<p>COALESCE returns the first non-NULL argument, and the arguments must share a compatible type. Kai gets 0 because both values are NULL; consider whether 0 or NULL is the honest answer. Spark also offers NVL and IFNULL.</p>`,f:`SELECT emp_name, COALESCE(salary,0) + COALESCE(bonus,0) AS total_comp FROM staff;`},
+{t:`Q4. Salary bands with CASE and GROUP BY`,a:`<p>HIGH 3, MID 5, LOW 2, UNKNOWN 1 (11 total). Group by the same expression or by position.</p>`,f:`SELECT CASE WHEN salary IS NULL THEN 'UNKNOWN'
+            WHEN salary >= 120000 THEN 'HIGH'
+            WHEN salary >= 80000 THEN 'MID' ELSE 'LOW' END AS band,
+       COUNT(*) AS people
+FROM staff GROUP BY 1;`},
+{t:`Q5. Department subtotals and a grand total`,a:`<p>Eng 520000, HR 140000, Sales 340000, ALL 1000000. GROUPING(dept) is 1 only on the subtotal row, which separates it from a real NULL department.</p>`,f:`SELECT CASE WHEN GROUPING(dept) = 1 THEN 'ALL' ELSE dept END AS dept,
+       SUM(salary) AS total_salary
+FROM staff GROUP BY ROLLUP(dept);`},
+{t:`Q6. Employees with and without a bonus, per department`,a:`<p>Eng 2 and 2, HR 1 and 2, Sales 2 and 2. Conditional aggregation works on every engine.</p>`,f:`SELECT dept,
+  SUM(CASE WHEN bonus IS NOT NULL THEN 1 ELSE 0 END) AS with_bonus,
+  SUM(CASE WHEN bonus IS NULL THEN 1 ELSE 0 END)     AS without_bonus
+FROM staff GROUP BY dept;`},
+{t:`Q7. Distinct salary levels per department`,a:`<p>Eng 3, HR 2, Sales 2. COUNT(DISTINCT) ignores NULL, so Kai does not add a level.</p>`,f:`SELECT dept, COUNT(DISTINCT salary) AS levels FROM staff GROUP BY dept;`},
+{t:`Q8. Who earns the maximum in each department?`,q:`This query is invalid. Fix it.`,c:`SELECT dept, emp_name, MAX(salary) FROM staff GROUP BY dept;`,a:`<p>emp_name is neither grouped nor aggregated, and grouping by it would return every row. Rank or join back. Answer: Aarav, Eli, Fay, Gus, Ivan (RANK keeps all ties).</p>`,f:`SELECT dept, emp_name, salary FROM (
+  SELECT dept, emp_name, salary,
+         RANK() OVER (PARTITION BY dept ORDER BY salary DESC NULLS LAST) AS r
+  FROM staff) t WHERE r = 1;`}];
+
+const X=[
+{t:`Running total per rep`,q:`Use the sales table. Strict row-by-row total by date.`,a:`<p>Ana 100, 250, 400. Raj 200, 200 (NULL ignored). Sia 300, 420. Tej 120, 520.</p>`,f:`SELECT rep, sale_date, amount,
+  SUM(amount) OVER (PARTITION BY rep ORDER BY sale_date
+                    ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS running
+FROM sales;`},
+{t:`Change versus the previous sale`,q:`Previous amount and the difference, per rep.`,a:`<p>Ana: change NULL, 50, 0. Raj: NULL, NULL (his latest amount is NULL). First rows are NULL because LAG has no previous row.</p>`,f:`SELECT rep, sale_date, amount,
+  LAG(amount) OVER (PARTITION BY rep ORDER BY sale_date) AS prev_amount,
+  amount - LAG(amount) OVER (PARTITION BY rep ORDER BY sale_date) AS change
+FROM sales;`},
+{t:`Share of regional total`,q:`Each sale as a percent of its region total.`,a:`<p>North total is 600 and South is 940 (NULL ignored). Ana first sale is 16.7 percent. The NULL sale stays NULL.</p>`,f:`SELECT region, rep, amount,
+  ROUND(100.0 * amount / SUM(amount) OVER (PARTITION BY region), 1) AS pct
+FROM sales;`},
+{t:`Second-highest sale amount per region`,q:`Ties must share the level.`,a:`<p>North: both of Ana 150 sales (ids 2 and 3). South: Sia 300. DENSE_RANK keeps both tied sales.</p>`,f:`SELECT * FROM (
+  SELECT s.*, DENSE_RANK() OVER (PARTITION BY region ORDER BY amount DESC NULLS LAST) AS d
+  FROM sales s) t WHERE d = 2;`},
+{t:`Month-over-month change per region`,q:`Monthly totals with change and percent.`,a:`<p>North: Jan 450, Feb 150, change -300 (-66.7 percent). South: Jan 420, Feb 520, change +100 (+23.8 percent).</p>`,f:`WITH m AS (
+  SELECT region, DATE_TRUNC('month', sale_date) AS mth, SUM(amount) AS total
+  FROM sales GROUP BY 1, 2)
+SELECT region, mth, total,
+  total - LAG(total) OVER (PARTITION BY region ORDER BY mth) AS chg,
+  ROUND(100.0 * (total - LAG(total) OVER (PARTITION BY region ORDER BY mth))
+        / NULLIF(LAG(total) OVER (PARTITION BY region ORDER BY mth), 0), 1) AS pct
+FROM m;`},
+{t:`Split reps into two performance buckets`,q:`NTILE on total sales.`,a:`<p>Totals: Tej 520, Sia 420, Ana 400, Raj 200. Bucket 1 is Tej and Sia, bucket 2 is Ana and Raj.</p>`,f:`SELECT rep, total, NTILE(2) OVER (ORDER BY total DESC) AS bucket FROM (
+  SELECT rep, SUM(amount) AS total FROM sales GROUP BY rep) t;`},
+{t:`First and last sale per rep (frame trap)`,q:`Return the first and latest amount for each rep.`,a:`<p>Ana 100 and 150, Raj 200 and NULL, Sia 300 and 120, Tej 120 and 400. Without the wide frame LAST_VALUE returns the current row.</p>`,f:`SELECT DISTINCT rep,
+  FIRST_VALUE(amount) OVER w AS first_amt,
+  LAST_VALUE(amount)  OVER w AS last_amt
+FROM sales
+WINDOW w AS (PARTITION BY rep ORDER BY sale_date
+             ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING);`},
+{t:`Moving average of the last two sales`,q:`Average of the current and previous sale per rep.`,a:`<p>Ana 100, 125, 150. Raj 200, 200 (AVG skips the NULL). Sia 300, 210. Tej 120, 260.</p>`,f:`SELECT rep, sale_date,
+  AVG(amount) OVER (PARTITION BY rep ORDER BY sale_date ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) AS moving_avg
+FROM sales;`}];
+
+const Q=[
+[`DENSE_RANK of Hana (70000) in Sales, where three people earn 90000?`,[`2`,`4`,`5`],0,`Ties share level 1, so the next level is 2. RANK would give 4.`],
+[`WHERE rn = 1 in the same SELECT that defines rn with ROW_NUMBER():`,[`Works`,`Fails; use a subquery, CTE or QUALIFY`,`Returns every row`],1,`Windows are evaluated after WHERE.`],
+[`With ORDER BY and no frame, the default window frame is:`,[`The whole partition`,`RANGE from UNBOUNDED PRECEDING to CURRENT ROW`,`Only the current row`],1,`Peers (ties) are included, which surprises people.`],
+[`LAST_VALUE with the default frame returns:`,[`The last row of the partition`,`NULL`,`The current row value (plus peers)`],2,`Use ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING.`],
+[`In Spark SQL, ORDER BY salary ASC places NULLs:`,[`First`,`Last`,`Removes them`],0,`Postgres is the opposite for ascending order. Always state NULLS FIRST or LAST.`],
+[`COUNT(DISTINCT salary) for the HR department:`,[`3`,`2`,`1`],1,`80000 and 60000. The NULL is ignored.`],
+[`GROUP BY ROLLUP(dept) adds:`,[`A subtotal per employee`,`A grand total row`,`Nothing`],1,`The grand total row has NULL in dept, shown with GROUPING(dept) = 1.`],
+[`AVG(salary) for HR is:`,[`46667`,`70000`,`60000`],1,`(80000 + 60000) / 2. The NULL salary is not counted.`]];
+
+const START=`<div class="card"><h2 style="margin-top:0">Method for window and GROUP BY questions</h2><ol class="a"><li><b>Rows kept or collapsed?</b> GROUP BY collapses, PARTITION BY keeps rows.</li><li><b>Tie policy:</b> ROW_NUMBER (unique), RANK (gaps), DENSE_RANK (no gaps). Ask which one is wanted.</li><li><b>ORDER BY inside OVER:</b> add NULLS FIRST or LAST and a unique tie-breaker.</li><li><b>Frame:</b> ROWS for row-by-row totals, wide frame for LAST_VALUE.</li><li><b>Filtering:</b> wrap in a CTE or use QUALIFY.</li><li><b>NULLs:</b> COALESCE where a number is required, NULLIF to avoid divide by zero.</li></ol></div>
+<div class="card"><b>Pages:</b> Setup &middot; Ranking (6) &middot; Window rules (10) &middot; GROUP BY and COALESCE (8) &middot; Window drills (8) &middot; Quiz (8). Tables: staff (with ties and NULLs) and sales.</div><div id="pg"></div>`;
+const L={debug:'Ranking',nulls:'Window rules',table:'GROUP BY & COALESCE',drills:'Window drills'};
+return {SETUP,D,N,T,X,Q,START,L};})();
+
+const E=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const P=s=>'<pre>'+E(s)+'</pre>';
+let done={};try{done=JSON.parse(localStorage.getItem('sqlall')||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem('sqlall',JSON.stringify(done))}catch(e){}};
+const LB={start:'Start',setup:'Setup',debug:'Debug',nulls:'NULLs',table:'Table Q&A',drills:'Drills',quiz:'Quiz'};
+const SETS=[{id:'set1',n:'Set 1: Joins and NULLs',S:S1},{id:'set2',n:'Set 2: Billing',S:S2},{id:'set3',n:'Set 3: Windows and GROUP BY',S:S3}];
+const keys=s=>[...s.S.D.map((_,i)=>s.id+'d'+i),...s.S.T.map((_,i)=>s.id+'t'+i),...s.S.X.map((_,i)=>s.id+'x'+i)];
+const card=(id,it)=>`<div class="card"><h3>${it.t}</h3>${it.q?'<p>'+it.q+'</p>':''}${it.c?P(it.c):''}<details><summary>Show answer</summary>${it.a?'<div class="a">'+it.a+'</div>':''}${P(it.f)}</details><button class="mk${done[id]?' on':''}" data-k="${id}">${done[id]?'Practiced \u2713':'Mark practiced'}</button></div>`;
+const prog=s=>{const k=keys(s),n=k.filter(x=>done[x]).length;return `<div class="mut">${s.n}: practiced ${n} of ${k.length}</div><div class="bar"><i style="width:${100*n/k.length}%"></i></div>`};
+const pages={
+start:s=>s.S.START,
+setup:s=>'<p class="mut">Copy and run each block in a Postgres sandbox (Spark SQL works for most queries) before practicing.</p>'+s.S.SETUP.map((x,i)=>`<div class="card"><button class="cp" data-i="${i}">Copy</button><h3>${x[0]}</h3>${P(x[1])}</div>`).join(''),
+debug:s=>s.S.D.map((x,i)=>card(s.id+'d'+i,x)).join(''),
+nulls:s=>s.S.N.map((n,i)=>`<div class="card"><h3>${i+1}. ${n[0]}</h3><p>${n[1]}</p>${P(n[2])}</div>`).join(''),
+table:s=>s.S.T.map((x,i)=>card(s.id+'t'+i,x)).join(''),
+drills:s=>s.S.X.map((x,i)=>card(s.id+'x'+i,x)).join(''),
+quiz:s=>'<div id="sc" class="mut"></div>'+s.S.Q.map((q,i)=>`<div class="card" data-q="${i}"><h3>${i+1}. ${q[0]}</h3>${q[1].map((o,j)=>`<button class="opt" data-j="${j}">${o}</button>`).join('')}<div class="why" hidden>${q[3]}</div></div>`).join('')};
+let cur=SETS[0],ans={};
+function render(){const h=location.hash.slice(1).split('-');cur=SETS.find(s=>s.id==h[0])||SETS[0];let p=h[1];if(!pages[p])p='start';
+const lab=k=>(cur.S.L||{})[k]||LB[k];
+document.getElementById('nv').innerHTML='<div class="sets">'+SETS.map(s=>`<a href="#${s.id}" class="${s==cur?'on':''}">${s.n}</a>`).join('')+'</div><div class="tabs">'+Object.keys(LB).map(k=>`<a href="#${cur.id}-${k}" class="${k==p?'on':''}">${lab(k)}</a>`).join('')+'</div>';
+document.getElementById('m').innerHTML=pages[p](cur);const pg=document.getElementById('pg');if(pg)pg.innerHTML=prog(cur);window.scrollTo(0,0)}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+if(b.classList.contains('mk')){const k=b.dataset.k;done[k]=!done[k];save();b.classList.toggle('on',!!done[k]);b.textContent=done[k]?'Practiced \u2713':'Mark practiced'}
+else if(b.classList.contains('cp')){const t=cur.S.SETUP[b.dataset.i][1];const f=()=>{const r=document.createRange();r.selectNodeContents(b.parentNode.querySelector('pre'));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Selected, press copy'};
+try{navigator.clipboard.writeText(t).then(()=>b.textContent='Copied',f)}catch(x){f()}}
+else if(b.classList.contains('opt')){const Q=cur.S.Q,a=ans[cur.id]=ans[cur.id]||{},c=b.closest('.card'),i=+c.dataset.q;if(a[i]!==undefined)return;const j=+b.dataset.j;a[i]=j;
+c.querySelectorAll('.opt').forEach((o,k)=>{if(k==Q[i][2])o.classList.add('right');else if(k==j)o.classList.add('wrong')});c.querySelector('.why').hidden=false;
+const sc=Object.keys(a).filter(k=>a[k]==Q[k][2]).length;document.getElementById('sc').textContent='Score: '+sc+' / '+Object.keys(a).length+' answered'}});
+addEventListener('hashchange',render);render();
+</script></body></html>
